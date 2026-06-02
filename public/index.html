@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>雙人合作物理冒險 - Coop Physics Draw</title>
+  
+  <!-- Font imports -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+TC:wght@300;400;700;900&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- CSS Styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Screen Rotation Prompt (Visible only in portrait) -->
+  <div id="orientation-warning">
+    <div class="warning-content">
+      <i class="fa-solid fa-mobile-screen-button rotate-icon"></i>
+      <h2>請旋轉您的裝置</h2>
+      <p>為了獲得最佳遊戲體驗，請將手機旋轉為橫向模式遊玩。</p>
+    </div>
+  </div>
+
+  <!-- Game Background Glow -->
+  <div class="bg-glow">
+    <div class="glow-circle cyan"></div>
+    <div class="glow-circle pink"></div>
+  </div>
+
+  <!-- Main Container -->
+  <main id="app">
+    
+    <!-- 1. LOBBY SCREEN -->
+    <section id="lobby-screen" class="screen active">
+      <header class="lobby-header animate-pop">
+        <h1 class="logo-text">CO-OP <span class="accent-text">PHYSICS</span> DRAW</h1>
+        <p class="logo-subtext">雙人物理聯網合作闖關遊戲</p>
+      </header>
+
+      <!-- Connection / Room Panel -->
+      <div id="room-panel" class="glass-card animate-slide-up">
+        <div id="join-mode-select">
+          <button id="btn-create-mode" class="btn btn-primary btn-glow-cyan">
+            <i class="fa-solid fa-plus"></i> 創建新房間
+          </button>
+          <div class="divider"><span>或</span></div>
+          <div class="join-input-group">
+            <input type="text" id="input-room-code" placeholder="輸入 4 碼房間代碼" maxlength="4">
+            <button id="btn-join-mode" class="btn btn-secondary btn-glow-pink">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i> 加入房間
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lobby Waiting Room (Hidden by default) -->
+      <div id="waiting-panel" class="glass-card hidden">
+        <div class="room-info">
+          <h2>房間代碼：<span id="display-room-code" class="glow-text-yellow">XXXX</span></h2>
+          <p id="room-status-text">正在等待另一位玩家加入...</p>
+        </div>
+
+        <div class="players-list">
+          <div class="player-slot" id="slot-p1">
+            <i class="fa-solid fa-user-astronaut"></i>
+            <span class="player-name">等待連線...</span>
+            <span class="player-badge runner-badge">控制者</span>
+          </div>
+          <div class="player-slot" id="slot-p2">
+            <i class="fa-solid fa-user-ninja"></i>
+            <span class="player-name">等待連線...</span>
+            <span class="player-badge helper-badge">輔助者</span>
+          </div>
+        </div>
+
+        <!-- Role Selection -->
+        <div class="role-selector-section">
+          <h3>選擇您的角色</h3>
+          <div class="role-cards">
+            <div class="role-card runner-card" id="card-role-runner" data-role="runner">
+              <div class="role-icon"><i class="fa-solid fa-gamepad"></i></div>
+              <h4>控制者 (Runner)</h4>
+              <p>控制人物移動與跳躍，跨越重重障礙抵達終點。</p>
+              <div class="role-keys"><span class="key">A</span><span class="key">D</span> / <span class="key">←</span><span class="key">→</span> 移動，<span class="key">Space</span> 跳躍</div>
+              <span class="select-indicator">點擊選擇</span>
+            </div>
+            
+            <div class="role-card helper-card" id="card-role-helper" data-role="helper">
+              <div class="role-icon"><i class="fa-solid fa-pen-ruler"></i></div>
+              <h4>輔助者 (Helper)</h4>
+              <p>建造橋樑與操控彈弓，協助控制者取得鑰匙與過關。</p>
+              <div class="role-keys"><i class="fa-solid fa-mouse"></i> 滑鼠點擊拖曳</div>
+              <span class="select-indicator">點擊選擇</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-footer">
+          <p class="warning-text" id="role-warning-msg"></p>
+          <p class="info-text">兩位玩家皆選定不同角色後，遊戲將自動開始。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. GAME SCREEN (Hidden by default) -->
+    <section id="game-screen" class="screen">
+      <!-- Game HUD (Top overlay) -->
+      <div id="game-hud" class="hud-container">
+        <div class="hud-left">
+          <div class="hud-badge" id="hud-role-badge">
+            <i class="fa-solid fa-user"></i> <span id="hud-role-text">ROLE</span>
+          </div>
+          <div class="hud-badge bg-dark">
+            房號: <span id="hud-room-code" class="accent-text">XXXX</span>
+          </div>
+        </div>
+        
+        <div class="hud-center">
+          <h2 id="hud-level-title" class="glow-text-cyan">關卡 1: 結構工程學橋樑</h2>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-show-instructions" class="btn btn-icon btn-glow-cyan" title="遊玩說明 (H)">
+            <i class="fa-solid fa-circle-question"></i>
+          </button>
+          <button id="btn-restart-level" class="btn btn-icon btn-glow-red" title="重玩此關">
+            <i class="fa-solid fa-rotate-left"></i> 重玩 (R)
+          </button>
+          <button id="btn-leave-game" class="btn btn-icon btn-dark" title="回到大廳">
+            <i class="fa-solid fa-house"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Banner message overlay (e.g. Bridge Collapsed, Next Level, Win) -->
+      <div id="game-status-banner" class="banner-overlay hidden">
+        <h1 id="status-banner-title">橋樑塌陷！</h1>
+        <p id="status-banner-subtitle">請按「R」或點擊右上方重玩按鈕重新挑戰</p>
+      </div>
+
+      <!-- Mobile Virtual Joystick / Controls (overlay for Runner) -->
+      <div id="virtual-controls" class="hidden">
+        <div class="virtual-dpad">
+          <button id="btn-left" class="btn-ctrl"><i class="fa-solid fa-arrow-left"></i></button>
+          <button id="btn-right" class="btn-ctrl"><i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+        <button id="btn-jump" class="btn-ctrl-jump"><i class="fa-solid fa-chevron-up"></i></button>
+      </div>
+
+      <!-- Instructions Toast (shows temporarily or stays at bottom) -->
+      <div id="instructions-panel" class="glass-toast">
+        <div class="toast-header">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>遊玩說明</span>
+        </div>
+        <p id="instruction-content">控制者請使用 A, D 移動，空白鍵跳躍。</p>
+      </div>
+
+      <!-- The physics canvas will be appended here -->
+      <div id="canvas-container"></div>
+    </section>
+
+    <!-- 3. DISCONNECT/MODAL OVERLAY (Hidden by default) -->
+    <div id="modal-overlay" class="modal-backdrop hidden">
+      <div class="glass-card modal-card animate-pop">
+        <div class="modal-icon text-red"><i class="fa-solid fa-circle-exclamation animate-pulse"></i></div>
+        <h2 id="modal-title">連線中斷</h2>
+        <p id="modal-body">另一名玩家已離開房間。遊戲將回到大廳。</p>
+        <button id="btn-modal-ok" class="btn btn-primary btn-glow-pink">返回大廳</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Script Libraries -->
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Matter.js Physics -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <!-- Game Scripts -->
+  <script src="game.js"></script>
+</body>
+</html>
